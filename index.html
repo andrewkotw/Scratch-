@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scratch 排序程式碼提示卡</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: #f3f4f6;
+      color: #1f2937;
+      padding: 32px;
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: 32px;
+    }
+
+    .subtitle {
+      color: #6b7280;
+      margin-bottom: 28px;
+      font-size: 16px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      margin-bottom: 28px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 24px;
+      border-left: 8px solid #ffab19;
+      padding-left: 12px;
+    }
+
+    .scratch-code {
+      background: linear-gradient(180deg, #1f3440 0%, #1a2c36 100%);
+      color: white;
+      border-radius: 18px;
+      padding: 18px;
+      overflow-x: auto;
+      font-size: 17px;
+      line-height: 1.18;
+      font-weight: 700;
+      white-space: pre;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+      counter-reset: code-line;
+    }
+
+    .line {
+      display: block;
+      position: relative;
+      padding: 4px 12px 4px 52px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .line::before {
+      counter-increment: code-line;
+      content: counter(code-line);
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      text-align: right;
+      color: rgba(255, 255, 255, 0.28);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .line:hover {
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateX(4px);
+      box-shadow: inset 4px 0 0 #ffab19;
+    }
+
+    .line.is-active {
+      background: rgba(255, 255, 255, 0.11);
+      box-shadow: inset 4px 0 0 #59c059;
+    }
+
+    .line:empty {
+      padding-top: 2px;
+      padding-bottom: 2px;
+      min-height: 8px;
+      cursor: default;
+    }
+
+    .line:empty::before {
+      content: "";
+    }
+
+    .indent-1 { padding-left: 84px; }
+    .indent-2 { padding-left: 116px; }
+    .indent-3 { padding-left: 148px; }
+
+    .custom { color: #ff6680; }
+    .control { color: #ffab19; }
+    .variable { color: #ff8c1a; }
+    .list { color: #ff5ca8; }
+    .operator { color: #59c059; }
+    .looks { color: #9966ff; }
+    .text { color: #fff176; }
+    .number { color: #a7f3d0; }
+    .comment {
+      color: #9ec9d8;
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .block-name {
+      display: inline-block;
+      background: #ff6680;
+      color: white;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-weight: 900;
+    }
+
+    .custom,
+    .control,
+    .variable,
+    .list,
+    .operator,
+    .looks,
+    .text,
+    .number,
+    .comment,
+    .block-name {
+      position: relative;
+      border-radius: 8px;
+      padding: 1px 4px;
+      transition: background 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .custom:hover,
+    .control:hover,
+    .variable:hover,
+    .list:hover,
+    .operator:hover,
+    .looks:hover,
+    .text:hover,
+    .number:hover,
+    .comment:hover,
+    .block-name:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    .custom:hover::after,
+    .control:hover::after,
+    .variable:hover::after,
+    .list:hover::after,
+    .operator:hover::after,
+    .looks:hover::after,
+    .block-name:hover::after {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 6px);
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.95);
+      color: white;
+      font-size: 12px;
+      line-height: 1;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      z-index: 20;
+    }
+
+    .custom:hover::after { content: "自訂積木"; }
+    .control:hover::after { content: "控制"; }
+    .variable:hover::after { content: "變數"; }
+    .list:hover::after { content: "清單"; }
+    .operator:hover::after { content: "運算"; }
+    .looks:hover::after { content: "外觀"; }
+    .block-name:hover::after { content: "自訂 function 名稱"; }
+
+    .note {
+      background: #fff7ed;
+      border-left: 6px solid #fb923c;
+      padding: 16px 20px;
+      border-radius: 12px;
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .tag {
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: white;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .tag.custom { background: #ff6680; }
+    .tag.control { background: #ffab19; }
+    .tag.variable { background: #ff8c1a; }
+    .tag.list { background: #ff5ca8; }
+    .tag.operator { background: #59c059; }
+    .tag.looks { background: #9966ff; }
+
+    /* mascot */
+    .mascot-wrap {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 999;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      max-width: min(420px, calc(100vw - 32px));
+    }
+
+    .mascot-bubble {
+      background: white;
+      border: 3px solid #1f3440;
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+      min-width: 220px;
+      max-width: 300px;
+      position: relative;
+    }
+
+    .mascot-bubble::after {
+      content: "";
+      position: absolute;
+      right: -12px;
+      bottom: 20px;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-right: 3px solid #1f3440;
+      border-bottom: 3px solid #1f3440;
+      transform: rotate(-45deg);
+    }
+
+    .mascot-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #ff8c1a;
+      margin-bottom: 6px;
+    }
+
+    .mascot-text {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .mascot {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
+      border: 4px solid #1f3440;
+      position: relative;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
+    }
+
+    .mascot::before,
+    .mascot::after {
+      content: "";
+      position: absolute;
+      top: 28px;
+      width: 10px;
+      height: 14px;
+      background: #1f3440;
+      border-radius: 999px;
+    }
+
+    .mascot::before { left: 24px; }
+    .mascot::after { right: 24px; }
+
+    .mascot-mouth {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      width: 28px;
+      height: 12px;
+      border-bottom: 4px solid #1f3440;
+      border-radius: 0 0 20px 20px;
+      transform: translateX(-50%);
+    }
+
+    .mascot-ant {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      width: 4px;
+      height: 20px;
+      background: #1f3440;
+      transform: translateX(-50%);
+    }
+
+    .mascot-ant::after {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      background: #ffab19;
+      border: 3px solid #1f3440;
+      border-radius: 50%;
+      transform: translateX(-50%);
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 18px;
+      }
+
+      .mascot-wrap {
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        max-width: none;
+      }
+
+      .mascot-bubble {
+        min-width: 0;
+        max-width: none;
+      }
+
+      .scratch-code {
+        font-size: 15px;
+      }
+
+      .line {
+        padding: 4px 10px 4px 44px;
+      }
+
+      .indent-1 { padding-left: 72px; }
+      .indent-2 { padding-left: 98px; }
+      .indent-3 { padding-left: 124px; }
+    }
+
+    @media print {
+      .mascot-wrap {
+        display: none;
+      }
+
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .card {
+        box-shadow: none;
+        border: 1px solid #ddd;
+        page-break-inside: avoid;
+      }
+
+      .scratch-code {
+        font-size: 15px;
+        line-height: 1.15;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <h1>Scratch 排序程式碼提示卡</h1>
+    <p class="subtitle">
+      請依照下方的「類程式碼」，在 Scratch 裡拉出對應的積木。
+    </p>
+
+    <div class="note">
+      這份提示卡把 Scratch 積木轉成比較像程式碼的樣子。
+      同學可以用滑鼠移到不同區塊，讓右下角的小助教解釋這段程式在做什麼。
+    </div>
+
+    <div class="card explainable"
+      data-explain-title="氣泡排序 Bubble Sort"
+      data-explain="這段程式會一輪一輪比較相鄰的兩個數字。如果前面比後面大，就交換位置。重複很多輪之後，數字會慢慢排好。">
+      <h2>範例一：氣泡排序</h2>
+
+      <div class="scratch-code">
+<span class="line" data-explain="先定義一個自訂積木，名稱叫做氣泡排序。"><span class="custom">定義</span> <span class="block-name">氣泡排序</span></span>
+<span class="line"></span>
+<span class="line" data-explain="外層重複代表要做很多輪排序。通常需要做清單長度減一輪。"><span class="control">重複</span> <span class="operator">(</span><span class="list">隨機清單 的長度</span> <span class="operator">-</span> <span class="number">1</span><span class="operator">)</span> <span class="control">次</span></span>
+<span class="line indent-1" data-explain="每一輪開始前，把 N 歸零，準備從前面開始比較。"><span class="variable">變數</span> <span class="operator">(</span>N<span class="operator">)</span> <span class="variable">設為</span> <span class="number">0</span></span>
+<span class="line"></span>
+<span class="line indent-1" data-explain="內層重複會一路往後比較相鄰兩項。"><span class="control">重複</span> <span class="operator">(</span><span class="list">隨機清單 的長度</span> <span class="operator">-</span> <span class="number">1</span><span class="operator">)</span> <span class="control">次</span></span>
+<span class="line indent-2" data-explain="N 每次加一，表示比較位置往後移動。"><span class="variable">變數</span> <span class="operator">(</span>N<span class="operator">)</span> <span class="variable">改變</span> <span class="number">1</span></span>
+<span class="line"></span>
+<span class="line indent-2" data-explain="如果前面的數字比後面大，就代表順序錯了，要交換。"><span class="control">如果</span> <span class="operator">(</span><span class="list">隨機清單 的第</span> <span class="operator">(</span>N<span class="operator">)</span> <span class="list">項</span> <span class="operator">&gt;</span> <span class="list">隨機清單 的第</span> <span class="operator">(</span>N <span class="operator">+</span> <span class="number">1</span><span class="operator">)</span> <span class="list">項</span><span class="operator">)</span> <span class="control">那麼</span></span>
+<span class="line indent-3" data-explain="先把前面的值暫存起來，否則等等交換時會不見。"><span class="variable">變數</span> <span class="operator">(</span>暫時區<span class="operator">)</span> <span class="variable">設為</span> <span class="operator">(</span><span class="list">隨機清單 的第</span> <span class="operator">(</span>N<span class="operator">)</span> <span class="list">項</span><span class="operator">)</span></span>
+<span class="line indent-3" data-explain="把後面的值放到前面的位置。"><span class="list">替換 隨機清單 的第</span> <span class="operator">(</span>N<span class="operator">)</span> <span class="list">項為</span> <span class="operator">(</span><span class="list">隨機清單 的第</span> <span class="operator">(</span>N <span class="operator">+</span> <span class="number">1</span><span class="operator">)</span> <span class="list">項</span><span class="operator">)</span></span>
+<span class="line indent-3" data-explain="再把剛剛暫存的值放回後面，完成交換。"><span class="list">替換 隨機清單 的第</span> <span class="operator">(</span>N <span class="operator">+</span> <span class="number">1</span><span class="operator">)</span> <span class="list">項為</span> <span class="operator">(</span><span class="variable">暫時區</span><span class="operator">)</span></span>
+      </div>
+    </div>
+
+    <div class="card explainable"
+      data-explain-title="插入排序 Insertion Sort"
+      data-explain="插入排序會先把一個數字放進整理好的清單，接著一次拿一個新數字出來，找到正確位置後插進去，所以整理完的清單會一直保持有順序。">
+      <h2>範例二：插入排序</h2>
+
+      <div class="scratch-code">
+<span class="line" data-explain="先定義一個自訂積木，名稱叫做插入排序。"><span class="custom">定義</span> <span class="block-name">插入排序</span></span>
+<span class="line"></span>
+<span class="line" data-explain="開始前先把整理完的清單清空。"><span class="list">刪除</span> <span class="list">整理完的清單</span> <span class="list">的所有項目</span></span>
+<span class="line" data-explain="先把隨機清單第一個數字放到整理完的清單，當作起點。"><span class="list">添加</span> <span class="operator">(</span><span class="list">隨機清單 的第</span> <span class="number">1</span> <span class="list">項</span><span class="operator">)</span> <span class="list">到 整理完的清單</span></span>
+<span class="line" data-explain="既然第一個數字已經搬過去了，就把原本清單的第一項刪掉。"><span class="list">刪除</span> <span class="list">隨機清單 的第</span> <span class="number">1</span> <span class="list">項</span></span>
+<span class="line"></span>
+<span class="line" data-explain="剩下的數字要一個一個處理，所以重複隨機清單目前的長度次。"><span class="control">重複</span> <span class="operator">(</span><span class="list">隨機清單 的長度</span><span class="operator">)</span> <span class="control">次</span></span>
+<span class="line indent-1" data-explain="每次處理新數字時，先假設從整理完清單的第 1 個位置開始找。"><span class="variable">變數</span> <span class="operator">(</span>插入位置<span class="operator">)</span> <span class="variable">設為</span> <span class="number">1</span></span>
+<span class="line"></span>
+<span class="line indent-1" data-explain="一路比較，直到找到應該插入的位置。"><span class="control">重複直到</span> <span class="operator">(</span><span class="list">隨機清單 的第</span> <span class="number">1</span> <span class="list">項</span> <span class="operator">&gt;</span> <span class="list">整理完的清單 的第</span> <span class="operator">(</span><span class="variable">插入位置</span><span class="operator">)</span> <span class="list">項</span><span class="operator">)</span></span>
+<span class="line indent-2" data-explain="如果還沒找到，就把插入位置往後移。"><span class="variable">變數</span> <span class="operator">(</span>插入位置<span class="operator">)</span> <span class="variable">改變</span> <span class="number">1</span></span>
+<span class="line"></span>
+<span class="line indent-1" data-explain="找到位置後，把這個數字插入整理完的清單。"><span class="list">插入</span> <span class="operator">(</span><span class="list">隨機清單 的第</span> <span class="number">1</span> <span class="list">項</span><span class="operator">)</span> <span class="list">到 整理完的清單 的第</span> <span class="operator">(</span><span class="variable">插入位置</span><span class="operator">)</span> <span class="list">項</span></span>
+<span class="line indent-1" data-explain="插進去以後，就把原本隨機清單裡那個數字刪掉。"><span class="list">刪除</span> <span class="list">隨機清單 的第</span> <span class="number">1</span> <span class="list">項</span></span>
+      </div>
+    </div>
+
+    <div class="card explainable"
+      data-explain-title="選擇排序 Selection Sort"
+      data-explain="選擇排序每一輪都會去找目前最小的數字，把它搬到整理完的清單。一直重複做，最後清單就會排好。">
+      <h2>範例三：選擇排序</h2>
+
+      <div class="scratch-code">
+<span class="line" data-explain="先定義一個自訂積木，名稱叫做選擇排序。"><span class="custom">定義</span> <span class="block-name">選擇排序</span></span>
+<span class="line"></span>
+<span class="line" data-explain="開始前先把整理完的清單清空。"><span class="list">刪除</span> <span class="list">整理完的清單</span> <span class="list">的所有項目</span></span>
+<span class="line"></span>
+<span class="line" data-explain="要把所有數字都搬過去，所以重複隨機清單長度次。"><span class="control">重複</span> <span class="operator">(</span><span class="list">隨機清單 的長度</span><span class="operator">)</span> <span class="control">次</span></span>
+<span class="line indent-1" data-explain="每一輪先呼叫找最小值 function，找出最小數字的位置。"><span class="custom">找最小值</span></span>
+<span class="line"></span>
+<span class="line indent-1" data-explain="找到最小值後，把它加到整理完的清單。"><span class="list">添加</span> <span class="operator">(</span><span class="list">隨機清單 的第</span> <span class="operator">(</span><span class="variable">最小的位置</span><span class="operator">)</span> <span class="list">項</span><span class="operator">)</span> <span class="list">到 整理完的清單</span></span>
+<span class="line indent-1" data-explain="已經搬完了，就把原本清單的那一項刪掉。"><span class="list">刪除</span> <span class="list">隨機清單 的第</span> <span class="operator">(</span><span class="variable">最小的位置</span><span class="operator">)</span> <span class="list">項</span></span>
+      </div>
+    </div>
+
+    <div class="card explainable"
+      data-explain-title="Function：找最小值"
+      data-explain="這個 function 的工作，是在隨機清單裡從頭看到尾，找出目前最小的數字在哪一格，最後把位置記錄在『最小的位置』變數裡。">
+      <h2>選擇排序使用的 function：找最小值</h2>
+
+      <div class="scratch-code">
+<span class="line" data-explain="先定義一個 function，名稱叫做找最小值。"><span class="custom">定義</span> <span class="block-name">找最小值</span></span>
+<span class="line"></span>
+<span class="line" data-explain="N 從 0 開始，等等會一步一步往後檢查。"><span class="variable">變數</span> <span class="operator">(</span>N<span class="operator">)</span> <span class="variable">設為</span> <span class="number">0</span></span>
+<span class="line" data-explain="先假設最小的位置在第 1 項。"><span class="variable">變數</span> <span class="operator">(</span>最小的位置<span class="operator">)</span> <span class="variable">設為</span> <span class="number">1</span></span>
+<span class="line"></span>
+<span class="line" data-explain="從頭到尾把整個清單檢查一次。"><span class="control">重複</span> <span class="operator">(</span><span class="list">隨機清單 的長度</span><span class="operator">)</span> <span class="control">次</span></span>
+<span class="line indent-1" data-explain="N 每次加一，表示目前檢查的位置往後移。"><span class="variable">變數</span> <span class="operator">(</span>N<span class="operator">)</span> <span class="variable">改變</span> <span class="number">1</span></span>
+<span class="line"></span>
+<span class="line indent-1" data-explain="如果目前看到的值比原本記錄的最小值還小，就更新最小的位置。"><span class="control">如果</span> <span class="operator">(</span><span class="list">隨機清單 的第</span> <span class="operator">(</span>N<span class="operator">)</span> <span class="list">項</span> <span class="operator">&lt;</span> <span class="list">隨機清單 的第</span> <span class="operator">(</span><span class="variable">最小的位置</span><span class="operator">)</span> <span class="list">項</span><span class="operator">)</span> <span class="control">那麼</span></span>
+<span class="line indent-2" data-explain="把最小的位置改成現在這個位置。"><span class="variable">變數</span> <span class="operator">(</span>最小的位置<span class="operator">)</span> <span class="variable">設為</span> <span class="operator">(</span>N<span class="operator">)</span></span>
+<span class="line"></span>
+<span class="line" data-explain="這行是可選的，可以讓角色說出最小的位置，方便觀察。"><span class="looks">說出</span> <span class="operator">(</span><span class="variable">最小的位置</span><span class="operator">)</span> <span class="looks">持續</span> <span class="number">0.5</span> <span class="looks">秒</span> <span class="comment">// 可選，用來檢查找到的位置</span></span>
+      </div>
+    </div>
+
+    <div class="card explainable"
+      data-explain-title="顏色說明"
+      data-explain="不同顏色代表不同 Scratch 積木類型。這樣學生看到程式碼時，可以更容易回想要拉哪一種積木。">
+      <h2>顏色說明</h2>
+      <p>顏色是為了讓同學更容易對應 Scratch 積木分類。</p>
+
+      <div class="legend">
+        <span class="tag custom">自訂積木 / Function</span>
+        <span class="tag control">控制</span>
+        <span class="tag variable">變數</span>
+        <span class="tag list">清單</span>
+        <span class="tag operator">運算</span>
+        <span class="tag looks">外觀</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mascot-wrap">
+    <div class="mascot-bubble">
+      <div class="mascot-title" id="mascotTitle">排序小助教</div>
+      <div class="mascot-text" id="mascotText">
+        嗨！把滑鼠移到不同程式區塊，或某一行程式上，我會告訴你它在做什麼。
+      </div>
+    </div>
+    <div class="mascot" aria-hidden="true">
+      <div class="mascot-ant"></div>
+      <div class="mascot-mouth"></div>
+    </div>
+  </div>
+
+  <script>
+    const mascotTitle = document.getElementById("mascotTitle");
+    const mascotText = document.getElementById("mascotText");
+
+    const defaultTitle = "排序小助教";
+    const defaultText = "嗨！把滑鼠移到不同程式區塊，或某一行程式上，我會告訴你它在做什麼。";
+
+    function setMascotMessage(title, text) {
+      mascotTitle.textContent = title || defaultTitle;
+      mascotText.textContent = text || defaultText;
+    }
+
+    document.querySelectorAll(".explainable").forEach((card) => {
+      card.addEventListener("mouseenter", () => {
+        setMascotMessage(card.dataset.explainTitle, card.dataset.explain);
+      });
+
+      card.addEventListener("mouseleave", () => {
+        setMascotMessage(defaultTitle, defaultText);
+      });
+    });
+
+    document.querySelectorAll(".line[data-explain]").forEach((line) => {
+      line.addEventListener("mouseenter", (e) => {
+        const parentCard = e.currentTarget.closest(".explainable");
+        const title = parentCard?.dataset.explainTitle || defaultTitle;
+        const text = e.currentTarget.dataset.explain;
+        setMascotMessage(title, text);
+      });
+    });
+
+    document.querySelectorAll(".scratch-code .line").forEach((line) => {
+      line.addEventListener("click", async () => {
+        document
+          .querySelectorAll(".scratch-code .line.is-active")
+          .forEach((el) => el.classList.remove("is-active"));
+
+        const text = line.innerText.trim();
+        if (!text) return;
+
+        line.classList.add("is-active");
+
+        try {
+          await navigator.clipboard.writeText(text);
+          line.title = "已複製這一行";
+        } catch (err) {
+          line.title = "已選取這一行";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
